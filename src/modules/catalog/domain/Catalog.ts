@@ -1,3 +1,5 @@
+import type { Account } from "@/modules/users/domain/Account";
+
 export type FieldErrors<K extends string> = Partial<Record<K, string>>;
 
 const hasErrors = (errors: object) => Object.keys(errors).length > 0;
@@ -47,6 +49,7 @@ export interface Deliveryman {
   phone: string;
   cpf: string | null;
   qualification: string;
+  accountId: number | null;
 }
 
 export interface ProductVariation {
@@ -91,6 +94,7 @@ export interface DeliverymanInput {
   phone: string;
   cpf: string;
   qualification: string;
+  accountId?: number | null;
 }
 
 export interface ProductInput {
@@ -111,6 +115,28 @@ export interface ProductInput {
 
 export const deliverymanName = (d: Pick<Deliveryman, "name" | "lastName">) =>
   `${d.name} ${d.lastName}`.trim();
+
+export const NO_ACCOUNT = 0;
+
+export const buildAccountOptions = (
+  accounts: readonly Account[],
+  others: readonly Pick<Deliveryman, "accountId">[],
+  currentId: number | null,
+) => {
+  const linkedElsewhere = new Set(others.map((d) => d.accountId));
+  const options = accounts
+    .filter((a) => a.id === currentId || (a.role === "entregador" && !linkedElsewhere.has(a.id)))
+    .map((a) => ({
+      value: a.id,
+      label: `${a.name} (${a.email})${a.active ? "" : " · inativa"}`,
+    }));
+  const currentMissing = currentId !== null && !options.some((o) => o.value === currentId);
+  return [
+    { value: NO_ACCOUNT, label: "Sem conta vinculada" },
+    ...(currentMissing ? [{ value: currentId, label: `Conta #${currentId}` }] : []),
+    ...options,
+  ];
+};
 
 export const formatClientAddress = (address: Address | AddressInput | null) =>
   address

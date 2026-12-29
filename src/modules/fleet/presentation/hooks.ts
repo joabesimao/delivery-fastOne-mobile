@@ -33,7 +33,6 @@ export const useMyVehicle = (enabled = true) => {
 
   return {
     vehicle,
-    deliverymanId: vehicle?.deliverymanId ?? null,
     isLoading: vehicles.isLoading || myVehicleId.isLoading,
     vehicles,
   };

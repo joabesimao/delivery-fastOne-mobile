@@ -62,6 +62,7 @@ const deliverymanSchema = z.object({
   phone: z.string(),
   cpf: z.string().nullish(),
   numberQualification: z.string(),
+  accountId: z.number().nullish(),
 });
 
 const productSchema = z.object({
@@ -143,6 +144,7 @@ const deliverymanBody = (input: DeliverymanInput) => ({
   phone: input.phone,
   cpf: input.cpf,
   numberQualification: input.qualification.trim(),
+  accountId: input.accountId,
 });
 
 const productBody = ({ image, active, ...input }: ProductInput) => ({
@@ -238,6 +240,7 @@ export class HttpCatalogRepository implements CatalogRepository {
         phone: dto.phone,
         cpf: dto.cpf ?? null,
         qualification: dto.numberQualification,
+        accountId: dto.accountId ?? null,
       }),
     );
   }

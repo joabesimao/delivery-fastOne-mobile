@@ -122,6 +122,29 @@ describe("HttpCatalogRepository", () => {
     expect(second).toMatchObject({ imageBase64: null, imageMimeType: null });
   });
 
+  it("lê e envia o vínculo do entregador com a conta", async () => {
+    const dto = {
+      id: 1,
+      name: "Carlos",
+      lastName: "Lima",
+      phone: "61988887777",
+      numberQualification: "123",
+    };
+    const { sut, request } = makeSut(() => [dto, { ...dto, id: 2, accountId: 5 }]);
+    const deliverymen = await sut.listDeliverymen();
+    expect(deliverymen.map((d) => d.accountId)).toEqual([null, 5]);
+
+    await sut.updateDeliveryman(1, {
+      name: "Carlos",
+      lastName: "Lima",
+      phone: "61988887777",
+      cpf: "52998224725",
+      qualification: "123",
+      accountId: null,
+    });
+    expect(request.mock.lastCall?.[0].body).toMatchObject({ accountId: null });
+  });
+
   it("exclui cliente pelo register (apaga endereço junto)", async () => {
     const { sut, request } = makeSut();
     await sut.removeClient(9);

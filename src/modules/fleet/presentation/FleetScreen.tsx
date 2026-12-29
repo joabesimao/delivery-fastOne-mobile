@@ -1,4 +1,6 @@
 import { makeStyles, useTheme } from "@/shared/ThemeProvider";
+import { isCourier } from "@/modules/auth/domain/Session";
+import { useSession } from "@/modules/auth/presentation/useSession";
 import { describeError } from "@/shared/errors";
 import { formatCurrency, formatDate, formatNumber } from "@/shared/format";
 import { font, fontFamily, spacing, type ThemeColors } from "@/shared/theme";
@@ -63,9 +65,16 @@ function VehicleChooser({
   const styles = useStyles();
   const { colors } = useTheme();
   const setMyVehicle = useSetMyVehicle();
+  const { role } = useSession();
 
   if (vehicles.length === 0) {
-    return (
+    return isCourier(role) ? (
+      <EmptyState
+        icon="car-outline"
+        title="Nenhum veículo disponível"
+        description="Peça ao administrador para vincular sua conta ao seu cadastro de entregador e um veículo a ele."
+      />
+    ) : (
       <EmptyState
         icon="car-outline"
         title="Nenhum veículo cadastrado"
@@ -78,9 +87,7 @@ function VehicleChooser({
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.intro}>
         <Text style={styles.heading}>Qual é o seu veículo?</Text>
-        <Text style={styles.muted}>
-          Usado nos registros de abastecimento e troca de óleo, e para separar as suas entregas.
-        </Text>
+        <Text style={styles.muted}>Usado nos registros de abastecimento e troca de óleo.</Text>
       </View>
       <ListGroup>
         {vehicles.map((v) => {
