@@ -52,9 +52,10 @@ src/app/
     fleet profile                entregador
     deliveries notifications     todos
   delivery/[id]  fuel-refill  oil-change                          todos
-  search  new-delivery  clients/  products/  deliverymen/  vehicles/
+  search  new-delivery  clients/  deliverymen/  vehicles/
   cities  neighborhoods  fuel-refills  oil-changes  reports/                gestor
   users/  broadcast              admin
+  products/                      desligada (PRODUCTS_ENABLED)
   settings/fleet                 admin e gerente de estoque
 ```
 
@@ -68,7 +69,6 @@ não mostrar o que vai dar 403: quem bloqueia é a API.
 | ------------------------------------------------------ | ---------------------------------------------- |
 | Dashboard (KPIs, desempenho, ranking, últimas)         | aba Painel                                     |
 | Lista de clientes / Cadastrar cliente                  | Mais → Clientes                                |
-| Lista / Cadastrar produto (imagem, variações)          | Mais → Produtos                                |
 | Relatórios do dashboard / das entregas / ranking (CSV) | Mais → Relatórios                              |
 | Realizar entrega (folha A4/térmica)                    | Mais → Realizar entrega, botão na aba Entregas |
 | Finalizar entrega / listagem com filtros               | aba Entregas + detalhe                         |
@@ -81,19 +81,21 @@ não mostrar o que vai dar 403: quem bloqueia é a API.
 
 O chat foi retirado do app. Ficaram de fora também o modal de perfil (foto, apelido) e a troca de unidade: no web eles
 importam hooks que não existem no repositório, e o backend não tem `/me` nem rota de unidade.
-O estoque "Em estoque / Apenas N un" da lista de produtos do web é dado de exemplo e também não veio.
+Produtos está desativado no web e fica oculto no app: o módulo continua no código, desligado por
+`PRODUCTS_ENABLED` (`src/shared/features.ts`), que tira o item do menu e bloqueia as rotas.
+Clientes, entregadores e usuários são ordenados por id (mais recentes ou mais antigos), como no web.
+O tema segue o do sistema.
 
-## Adaptações à API atual
+## Contrato com a API
 
-O app usa a API como ela está hoje. Enquanto os PRs do backend do plano não saem:
-
-- **Sem `/me` e sem vínculo conta → entregador.** Nome e perfil vêm da resposta do `/login`; o id da conta vem do evento `session:ready` do socket. O entregador escolhe "meu veículo" uma vez (salvo no aparelho), e o `deliverymanId` desse veículo separa as entregas dele **na tela**. A API ainda devolve todos os pedidos da unidade (falha 1 do plano): esconder no app não é controle de acesso.
+- **Sem `/me`.** Nome e perfil vêm da resposta do `/login`; o id da conta vem do evento `session:ready` do socket.
+- **Vínculo conta → entregador.** O cadastro do entregador tem `accountId` (número, ou `null` para desvincular), definido pelo admin. A API filtra pedidos e veículos pela conta do entregador; o app não filtra nada por conta própria. Sem vínculo, o entregador não vê pedidos nem veículos. "Meu veículo" (salvo no aparelho) serve só para abastecimento e troca de óleo.
 - **Sem paginação em `/orderDelivery`.** A lista vem inteira e é filtrada no aparelho, com `FlatList` virtualizada. O relatório de entregas é calculado sobre essa lista, como no web.
-- **Status:** só avança (`actived → delivered → finished`). O PUT de "finalizar" não é repetido automaticamente, porque o backend responde 409 para `finished → finished`.
+- **Status:** `actived` (Pendente) → `delivered` (Em Trânsito) → `finished` (Entregue), só para a frente. `canceled` (Cancelado) só a partir de `actived` ou `delivered`, e não por entregador. Finalizar e cancelar não são repetidos automaticamente, porque a API responde 409 para pedido já encerrado. Cancelados ficam fora dos totais do relatório e aparecem no gráfico por status.
 - **Listas vazias respondem 204** (`/client`, `/register`): o repositório trata como lista vazia.
-- **Produtos** são paginados em até 100; o app busca todas as páginas.
-- **Imagens** de produto vão em base64; o app reduz para 1280 px em JPEG antes de enviar, porque a API recusa acima de 5 MB.
-- **Push e foto de comprovante** dependem dos PRs 5 a 8 do backend e de um _development build_.
+- **Preço do litro** tem 3 casas decimais; o total é arredondado em centavos, como no web.
+- **Produtos** são paginados em até 100; o app busca todas as páginas. Imagens vão em base64, reduzidas para 1280 px em JPEG, porque a API recusa acima de 5 MB.
+- **Push e foto de comprovante** ainda não existem no app.
 
 ## Fluxo de trabalho
 

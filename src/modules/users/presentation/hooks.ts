@@ -5,14 +5,22 @@ import type { AccountChanges, NewAccount } from "../domain/Account";
 
 const { accounts } = container;
 
-export const useAccounts = () =>
-  useQuery({ queryKey: queryKeys.accounts, queryFn: ({ signal }) => accounts.list(signal) });
+export const useAccounts = (enabled = true) =>
+  useQuery({
+    queryKey: queryKeys.accounts,
+    queryFn: ({ signal }) => accounts.list(signal),
+    enabled,
+  });
 
 const useAccountMutation = <V>(mutationFn: (variables: V) => Promise<void>) => {
   const client = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.accounts }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.catalogDeliverymen });
+      void client.invalidateQueries({ queryKey: queryKeys.deliverymen });
+      return client.invalidateQueries({ queryKey: queryKeys.accounts });
+    },
   });
 };
 

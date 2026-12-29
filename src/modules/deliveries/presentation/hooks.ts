@@ -70,11 +70,14 @@ const useOptimisticDeliveryMutation = <V extends { id: number }>(
 export const useUpdateDeliveryStatus = () =>
   useOptimisticDeliveryMutation<{ id: number; status: DeliveryStatus }>(
     ({ id, status }) => repository.updateStatus(id, status),
-    (delivery, { status }) => ({
-      ...delivery,
-      status,
-      finishedAt: status === "finished" ? new Date() : delivery.finishedAt,
-    }),
+    (delivery, { status }) =>
+      status === "canceled"
+        ? delivery
+        : {
+            ...delivery,
+            status,
+            finishedAt: status === "finished" ? new Date() : delivery.finishedAt,
+          },
   );
 
 export const useAssignDeliveryman = () =>

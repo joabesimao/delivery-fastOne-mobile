@@ -1,5 +1,6 @@
 import {
   base64Bytes,
+  buildAccountOptions,
   cleanVariations,
   emptyToNull,
   formatClientAddress,
@@ -41,10 +42,33 @@ describe("Catalog", () => {
 
   it("valida entregador com todos os campos exigidos pelo backend", () => {
     const errors = validateDeliveryman(
-      { name: "Carlos", lastName: "", phone: "61988887777", cpf: "x", qualification: "" },
+      {
+        name: "Carlos",
+        lastName: "",
+        phone: "61988887777",
+        cpf: "x",
+        qualification: "",
+        accountId: null,
+      },
       invalidCpf,
     );
     expect(Object.keys(errors).sort()).toEqual(["cpf", "lastName", "qualification"]);
+  });
+
+  it("oferece só contas de entregador livres e mantém a vinculada", () => {
+    const account = (id: number, role: "entregador" | "admin" = "entregador", active = true) => ({
+      id,
+      name: `C${id}`,
+      email: `c${id}@x.com`,
+      role,
+      active,
+    });
+    const accounts = [account(1), account(2), account(3, "admin"), account(4, "entregador", false)];
+    const options = buildAccountOptions(accounts, [{ accountId: 2 }, { accountId: null }], 9);
+    expect(options.map((o) => o.value)).toEqual([0, 9, 1, 4]);
+    expect(options[1]?.label).toBe("Conta #9");
+    expect(options[3]?.label).toBe("C4 (c4@x.com) · inativa");
+    expect(buildAccountOptions([], [], 5).map((o) => o.value)).toEqual([0, 5]);
   });
 
   it("valida produto com preço positivo", () => {

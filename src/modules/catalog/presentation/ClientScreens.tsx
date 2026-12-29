@@ -3,10 +3,11 @@ import { isAdmin } from "@/modules/auth/domain/Session";
 import { useSession } from "@/modules/auth/presentation/useSession";
 import { describeError } from "@/shared/errors";
 import { cpfDigits, cpfMask, isValidCpf, phoneDigits, phoneMask } from "@/shared/format";
-import { Chip, includesText, SearchField, Select } from "@/shared/inputs";
+import { Chip, includesText, SearchField, Select, SortOrderChips } from "@/shared/inputs";
 import { confirm, Fab, FieldRow, FormScreen, ListRow, ResourceList } from "@/shared/layout";
 import { Badge, Banner, Button, LoadingState, SectionTitle, TextField } from "@/shared/ui";
 import { useTheme } from "@/shared/ThemeProvider";
+import { DEFAULT_SORT_ORDER, sortByRecency } from "@/shared/sortOrder";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, ScrollView } from "react-native";
@@ -38,10 +39,11 @@ export function ClientsScreen() {
   const remove = useRemoveClient();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
+  const [order, setOrder] = useState(DEFAULT_SORT_ORDER);
 
   const items = useMemo(
     () =>
-      (clients.data ?? [])
+      sortByRecency(clients.data ?? [], order)
         .filter((c) => status === "all" || c.active === (status === "active"))
         .filter((c) =>
           includesText(
@@ -56,9 +58,8 @@ export function ClientsScreen() {
             ],
             search,
           ),
-        )
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    [clients.data, search, status],
+        ),
+    [clients.data, search, status, order],
   );
 
   const actions = (client: Client) => {
@@ -134,6 +135,7 @@ export function ClientsScreen() {
               />
             ))}
           </ScrollView>
+          <SortOrderChips value={order} onChange={setOrder} />
         </>
       }
       emptyTitle={

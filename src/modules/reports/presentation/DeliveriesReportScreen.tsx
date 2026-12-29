@@ -69,12 +69,12 @@ export function DeliveriesReportScreen() {
         <>
           <StatGrid>
             <StatCard label="Total de pedidos" value={formatNumber(report.totalOrders)} />
-            <StatCard label="Finalizados" value={formatNumber(report.finishedCount)} />
+            <StatCard label="Entregues" value={formatNumber(report.finishedCount)} />
             <StatCard label="Receita total" value={formatCurrency(report.totalRevenue)} />
             <StatCard label="Ticket médio" value={formatCurrency(report.averageTicket)} />
           </StatGrid>
 
-          {report.totalOrders === 0 ? (
+          {scoped.length === 0 ? (
             <EmptyState icon="bar-chart-outline" title="Nenhuma entrega no período" />
           ) : (
             <>
@@ -86,25 +86,29 @@ export function DeliveriesReportScreen() {
                 />
               </Card>
 
-              <SectionTitle>Bairros com mais entregas</SectionTitle>
-              <Card>
-                <BarList
-                  data={report.byNeighborhood.map((d) => ({ label: d.name, value: d.value }))}
-                  limit={7}
-                />
-              </Card>
+              {report.totalOrders > 0 ? (
+                <>
+                  <SectionTitle>Bairros com mais entregas</SectionTitle>
+                  <Card>
+                    <BarList
+                      data={report.byNeighborhood.map((d) => ({ label: d.name, value: d.value }))}
+                      limit={7}
+                    />
+                  </Card>
 
-              <SectionTitle>Entregadores com mais pedidos</SectionTitle>
-              <ListGroup>
-                {report.topDeliverymen.map((d, index) => (
-                  <ListRow
-                    key={d.key}
-                    title={`${index + 1}º ${d.name}`}
-                    subtitle={`${d.total} pedidos · ${d.finished} finalizados · ${d.open} em aberto`}
-                    meta={`${formatCurrency(d.revenue)} · ${d.completionRate}% concluídos`}
-                  />
-                ))}
-              </ListGroup>
+                  <SectionTitle>Entregadores com mais pedidos</SectionTitle>
+                  <ListGroup>
+                    {report.topDeliverymen.map((d, index) => (
+                      <ListRow
+                        key={d.key}
+                        title={`${index + 1}º ${d.name}`}
+                        subtitle={`${d.total} pedidos · ${d.finished} entregues · ${d.open} em aberto`}
+                        meta={`${formatCurrency(d.revenue)} · ${d.completionRate}% concluídos`}
+                      />
+                    ))}
+                  </ListGroup>
+                </>
+              ) : null}
 
               <Button
                 title="Exportar CSV"

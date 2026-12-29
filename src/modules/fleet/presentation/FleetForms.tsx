@@ -3,7 +3,13 @@ import { isCourier } from "@/modules/auth/domain/Session";
 import { useSession } from "@/modules/auth/presentation/useSession";
 import { useDeliverymen } from "@/modules/deliveries/presentation/hooks";
 import { describeError } from "@/shared/errors";
-import { formatCurrency, formatNumber, parseDecimal } from "@/shared/format";
+import {
+  currencyInputMask,
+  formatCurrency,
+  formatCurrencyInput,
+  formatNumber,
+  parseDecimal,
+} from "@/shared/format";
 import { DateField, Select } from "@/shared/inputs";
 import { FieldRow, FormScreen, ListGroup } from "@/shared/layout";
 import { makeStyles } from "@/shared/ThemeProvider";
@@ -178,7 +184,7 @@ function FuelRefillForm({ record }: { record?: FuelRefill }) {
   const [km, setKm] = useState(record ? String(record.km) : "");
   const [liters, setLiters] = useState(record ? formatDecimalInput(record.liters) : "");
   const [price, setPrice] = useState(
-    record?.pricePerLiter ? formatDecimalInput(record.pricePerLiter) : "",
+    record?.pricePerLiter ? formatCurrencyInput(record.pricePerLiter, 3) : "",
   );
   const [errors, setErrors] = useState<
     FieldErrors<"km" | "liters" | "pricePerLiter" | "vehicle" | "deliveryman">
@@ -189,7 +195,10 @@ function FuelRefillForm({ record }: { record?: FuelRefill }) {
     liters: parseDecimal(liters),
     pricePerLiter: parseDecimal(price),
   };
-  const total = computeTotalValue(values.liters, values.pricePerLiter);
+  const total =
+    record && values.liters === record.liters && values.pricePerLiter === record.pricePerLiter
+      ? record.totalValue
+      : computeTotalValue(values.liters, values.pricePerLiter);
 
   if (target.isLoading) return <LoadingState />;
 
@@ -261,9 +270,9 @@ function FuelRefillForm({ record }: { record?: FuelRefill }) {
           label="Preço/litro"
           prefix="R$"
           value={price}
-          onChangeText={setPrice}
-          keyboardType="decimal-pad"
-          placeholder="6,19"
+          onChangeText={(v) => setPrice(currencyInputMask(v, 3))}
+          keyboardType="number-pad"
+          placeholder="6,199"
           error={errors.pricePerLiter}
           accessibilityLabel="Preço por litro"
         />

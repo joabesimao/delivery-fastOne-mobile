@@ -1,9 +1,10 @@
 import { useIsOnline } from "@/core/query/useIsOnline";
 import { isAdmin } from "@/modules/auth/domain/Session";
 import { useSession } from "@/modules/auth/presentation/useSession";
+import { useAccounts } from "@/modules/users/presentation/hooks";
 import { describeError } from "@/shared/errors";
 import { cpfDigits, cpfMask, isValidCpf, phoneDigits, phoneMask } from "@/shared/format";
-import { includesText, SearchField } from "@/shared/inputs";
+import { includesText, SearchField, Select, SortOrderChips } from "@/shared/inputs";
 import {
   confirm,
   Fab,
@@ -13,13 +14,17 @@ import {
   ListRow,
   ResourceList,
 } from "@/shared/layout";
+import { DEFAULT_SORT_ORDER, sortByRecency } from "@/shared/sortOrder";
 import { Banner, Button, LoadingState, TextField } from "@/shared/ui";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, Linking } from "react-native";
+import { HelperText } from "react-native-paper";
 import {
+  buildAccountOptions,
   deliverymanName,
   hasErrors,
+  NO_ACCOUNT,
   validateDeliveryman,
   type Deliveryman,
   type DeliverymanInput,
@@ -33,13 +38,14 @@ export function DeliverymenScreen() {
   const deliverymen = useCatalogDeliverymen();
   const remove = useRemoveDeliveryman();
   const [search, setSearch] = useState("");
+  const [order, setOrder] = useState(DEFAULT_SORT_ORDER);
 
   const items = useMemo(
     () =>
-      (deliverymen.data ?? []).filter((d) =>
+      sortByRecency(deliverymen.data ?? [], order).filter((d) =>
         includesText([deliverymanName(d), d.phone, d.cpf, d.qualification], search),
       ),
-    [deliverymen.data, search],
+    [deliverymen.data, search, order],
   );
 
   const askRemove = async (d: Deliveryman) => {
@@ -59,11 +65,14 @@ export function DeliverymenScreen() {
       items={items}
       keyExtractor={(d) => String(d.id)}
       header={
-        <SearchField
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Nome, telefone, CPF ou CNH"
-        />
+        <>
+          <SearchField
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Nome, telefone, CPF ou CNH"
+          />
+          <SortOrderChips value={order} onChange={setOrder} />
+        </>
       }
       emptyTitle={search ? "Nenhum entregador encontrado" : "Nenhum entregador cadastrado"}
       errorMessage={describeError}
@@ -130,12 +139,18 @@ function DeliverymanForm({
   onDone: () => void;
 }) {
   const online = useIsOnline();
+  const { role } = useSession();
+  const admin = isAdmin(role);
+  const accounts = useAccounts(admin);
   const save = useSaveDeliveryman();
   const [name, setName] = useState(deliveryman?.name ?? "");
   const [lastName, setLastName] = useState(deliveryman?.lastName ?? "");
   const [phone, setPhone] = useState(phoneMask(deliveryman?.phone ?? ""));
   const [cpf, setCpf] = useState(cpfMask(deliveryman?.cpf ?? ""));
   const [qualification, setQualification] = useState(deliveryman?.qualification ?? "");
+  const [pickedAccount, setPickedAccount] = useState<number | null>();
+  const linkedAccount = deliveryman?.accountId ?? null;
+  const accountId = pickedAccount === undefined ? linkedAccount : pickedAccount;
   const [errors, setErrors] = useState<Partial<Record<keyof DeliverymanInput, string>>>({});
 
   const submit = () => {
@@ -145,6 +160,7 @@ function DeliverymanForm({
       phone: phoneDigits(phone),
       cpf: cpfDigits(cpf),
       qualification,
+      accountId: pickedAccount,
     };
     const found = validateDeliveryman(input, isValidCpf);
     if (!found.cpf && others.some((d) => d.cpf === input.cpf)) found.cpf = "CPF já cadastrado.";
@@ -215,6 +231,22 @@ function DeliverymanForm({
         keyboardType="number-pad"
         error={errors.qualification}
       />
+      {admin ? (
+        <>
+          <Select
+            label="Conta de acesso"
+            value={accountId ?? NO_ACCOUNT}
+            options={buildAccountOptions(accounts.data ?? [], others, linkedAccount)}
+            loading={accounts.isLoading}
+            onChange={(value) => setPickedAccount(value || null)}
+          />
+          <HelperText type={accounts.isError ? "error" : "info"} padding="none">
+            {accounts.isError
+              ? "Não foi possível carregar as contas. O vínculo atual será mantido."
+              : "Sem uma conta vinculada, o entregador não vê pedidos nem veículos."}
+          </HelperText>
+        </>
+      ) : null}
     </FormScreen>
   );
 }

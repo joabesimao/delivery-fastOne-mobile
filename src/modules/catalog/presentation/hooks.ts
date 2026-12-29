@@ -107,11 +107,14 @@ export const useSaveDeliveryman = () =>
   useCatalogMutation(
     ({ id, input }: { id: number | null; input: DeliverymanInput }) =>
       id === null ? catalog.addDeliveryman(input) : catalog.updateDeliveryman(id, input),
-    [queryKeys.deliverymen, queryKeys.deliveries],
+    [queryKeys.deliverymen, queryKeys.deliveries, queryKeys.accounts],
   );
 
 export const useRemoveDeliveryman = () =>
-  useCatalogMutation((id: number) => catalog.removeDeliveryman(id), [queryKeys.deliverymen]);
+  useCatalogMutation(
+    (id: number) => catalog.removeDeliveryman(id),
+    [queryKeys.deliverymen, queryKeys.accounts],
+  );
 
 export const useSaveProduct = () =>
   useCatalogMutation(({ id, input }: { id: number | null; input: ProductInput }) =>

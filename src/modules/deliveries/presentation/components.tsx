@@ -13,6 +13,7 @@ export const statusColors = (
   actived: { fg: colors.primary, bg: colors.primarySoft },
   delivered: { fg: colors.warning, bg: colors.warningSoft },
   finished: { fg: colors.success, bg: colors.successSoft },
+  canceled: { fg: colors.danger, bg: colors.dangerSoft },
 });
 
 export function StatusBadge({ status }: { status: DeliveryStatus }) {

@@ -3,14 +3,12 @@ import { canOperate, isCourier } from "@/modules/auth/domain/Session";
 import { SearchField, Select } from "@/shared/inputs";
 import { Fab, FormSheet, GroupedItem, GroupSeparator } from "@/shared/layout";
 import { useSession } from "@/modules/auth/presentation/useSession";
-import { useMyVehicle } from "@/modules/fleet/presentation/hooks";
 import { describeError } from "@/shared/errors";
-import { font, spacing } from "@/shared/theme";
+import { spacing } from "@/shared/theme";
 import { Banner, Button, EmptyState, ErrorState, LoadingState, Segmented } from "@/shared/ui";
 import { useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { FlatList, Pressable, RefreshControl, View } from "react-native";
-import { Checkbox } from "react-native-paper";
+import { FlatList, RefreshControl, View } from "react-native";
 import {
   activeFilterCount,
   countByStatus,
@@ -32,23 +30,18 @@ export function DeliveriesScreen() {
   const router = useRouter();
   const { role } = useSession();
   const courier = isCourier(role);
-  const { deliverymanId, vehicle, isLoading: vehicleLoading } = useMyVehicle(courier);
   const deliveries = useDeliveries();
 
   const [status, setStatus] = useState<DeliveryStatus>("actived");
   const [search, setSearch] = useState("");
-  const [onlyMine, setOnlyMine] = useState(true);
   const [filters, setFilters] = useState<DeliveryFilters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filterCount = activeFilterCount(filters);
 
-  const filterMine = courier && onlyMine && deliverymanId !== null;
-
-  const scoped = useMemo(() => {
-    const all = deliveries.data ?? [];
-    const mine = filterMine ? all.filter((d) => d.deliveryman?.id === deliverymanId) : all;
-    return mine.filter((d) => matchesFilters(d, filters));
-  }, [deliveries.data, filterMine, deliverymanId, filters]);
+  const scoped = useMemo(
+    () => (deliveries.data ?? []).filter((d) => matchesFilters(d, filters)),
+    [deliveries.data, filters],
+  );
 
   const options = useMemo(
     () => filterOptions(deliveries.data ?? [], filters.city),
@@ -67,10 +60,10 @@ export function DeliveriesScreen() {
   const renderItem = useCallback(
     ({ item, index }: { item: Delivery; index: number }) => (
       <GroupedItem index={index} count={visible.length}>
-        <DeliveryCard delivery={item} showDeliveryman={!filterMine} onPress={openDelivery} />
+        <DeliveryCard delivery={item} showDeliveryman={!courier} onPress={openDelivery} />
       </GroupedItem>
     ),
-    [filterMine, openDelivery, visible.length],
+    [courier, openDelivery, visible.length],
   );
 
   if (deliveries.isPending) return <LoadingState message="Carregando entregas..." />;
@@ -100,15 +93,6 @@ export function DeliveriesScreen() {
               <Banner tone="error" message={describeError(deliveries.error)} />
             ) : null}
 
-            {courier && !vehicleLoading && !vehicle ? (
-              <Pressable onPress={() => router.push("/fleet")} accessibilityRole="link">
-                <Banner
-                  tone="info"
-                  message="Escolha seu veículo na aba Frota para ver só as suas entregas."
-                />
-              </Pressable>
-            ) : null}
-
             <SearchField
               value={search}
               onChangeText={setSearch}
@@ -130,39 +114,36 @@ export function DeliveriesScreen() {
             ) : null}
 
             <Segmented
+              scrollable
               value={status}
               onChange={setStatus}
               options={[
-                { value: "actived", label: "Ativas", count: counts.actived },
-                { value: "delivered", label: "Em entrega", count: counts.delivered },
-                { value: "finished", label: "Finalizadas", count: counts.finished },
+                { value: "actived", label: "Pendentes", count: counts.actived },
+                { value: "delivered", label: "Em trânsito", count: counts.delivered },
+                { value: "finished", label: "Entregues", count: counts.finished },
+                { value: "canceled", label: "Canceladas", count: counts.canceled },
               ]}
             />
-
-            {courier && deliverymanId !== null ? (
-              <Checkbox.Item
-                label="Mostrar só as minhas entregas"
-                status={onlyMine ? "checked" : "unchecked"}
-                onPress={() => setOnlyMine((v) => !v)}
-                color={colors.primary}
-                mode="android"
-                position="leading"
-                style={styles.checkbox}
-                labelStyle={styles.checkboxLabel}
-              />
-            ) : null}
           </View>
         }
         ListEmptyComponent={
-          <EmptyState
-            icon="cube-outline"
-            title={search ? "Nada encontrado" : "Nenhuma entrega aqui"}
-            description={
-              search
-                ? "Nenhuma entrega corresponde à busca."
-                : "Quando houver entregas neste status, elas aparecem aqui."
-            }
-          />
+          courier && !search && deliveries.data?.length === 0 ? (
+            <EmptyState
+              icon="cube-outline"
+              title="Nenhuma entrega para você"
+              description="Se há pedidos seus que não aparecem, peça ao administrador para vincular sua conta ao seu cadastro de entregador."
+            />
+          ) : (
+            <EmptyState
+              icon="cube-outline"
+              title={search ? "Nada encontrado" : "Nenhuma entrega aqui"}
+              description={
+                search
+                  ? "Nenhuma entrega corresponde à busca."
+                  : "Quando houver entregas neste status, elas aparecem aqui."
+              }
+            />
+          )
         }
       />
       {canOperate(role) ? (
@@ -221,6 +202,4 @@ const useStyles = makeStyles(() => ({
   list: { padding: spacing.lg, paddingBottom: 96, flexGrow: 1 },
   header: { gap: spacing.md, marginBottom: spacing.md },
   filters: { alignSelf: "flex-start", marginLeft: -spacing.sm },
-  checkbox: { paddingHorizontal: 0, paddingVertical: 0 },
-  checkboxLabel: { fontSize: font.small, fontWeight: "500", textAlign: "left" },
 }));

@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatDate } from "./format";
 import { GroupedItem, GroupSeparator, IconButton } from "./layout";
+import { SORT_ORDER_OPTIONS, type SortOrder } from "./sortOrder";
 import { makeStyles, useTheme } from "./ThemeProvider";
 import { font, radius, spacing } from "./theme";
 import { Button, EmptyState, paperIcon, type IconName } from "./ui";
@@ -342,6 +343,28 @@ export function Chip({
   );
 }
 
+export function SortOrderChips({
+  value,
+  onChange,
+}: {
+  value: SortOrder;
+  onChange: (value: SortOrder) => void;
+}) {
+  const styles = useStyles();
+  return (
+    <View style={styles.sortOrder}>
+      {SORT_ORDER_OPTIONS.map((option) => (
+        <Chip
+          key={option.value}
+          label={option.label}
+          selected={value === option.value}
+          onPress={() => onChange(option.value)}
+        />
+      ))}
+    </View>
+  );
+}
+
 const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   search: {
@@ -386,6 +409,7 @@ const useStyles = makeStyles((colors) => ({
     gap: spacing.md,
     paddingVertical: spacing.sm,
   },
+  sortOrder: { flexDirection: "row", gap: spacing.sm },
   chip: { borderRadius: radius.sm, borderColor: colors.borderStrong },
   chipSelected: { borderColor: colors.primaryBorder },
   chipText: { fontSize: font.small, fontWeight: "500", color: colors.textMuted },

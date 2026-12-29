@@ -1,6 +1,7 @@
 import { AppProviders } from "@/main/AppProviders";
 import { canOperate, isAdmin, isFleetManager } from "@/modules/auth/domain/Session";
 import { useSessionState } from "@/modules/auth/presentation/useSession";
+import { PRODUCTS_ENABLED } from "@/shared/features";
 import { ThemeProvider, useTheme } from "@/shared/ThemeProvider";
 import { fontFamily } from "@/shared/theme";
 import {
@@ -114,8 +115,6 @@ function RootNavigator() {
         <Stack.Screen name="new-delivery" options={{ title: "Realizar entrega" }} />
         <Stack.Screen name="clients/index" options={{ title: "Clientes" }} />
         <Stack.Screen name="clients/[id]" options={{ title: "Cliente" }} />
-        <Stack.Screen name="products/index" options={{ title: "Produtos" }} />
-        <Stack.Screen name="products/[id]" options={{ title: "Produto" }} />
         <Stack.Screen name="deliverymen/index" options={{ title: "Entregadores" }} />
         <Stack.Screen name="deliverymen/[id]" options={{ title: "Entregador" }} />
         <Stack.Screen name="vehicles/index" options={{ title: "Veículos" }} />
@@ -127,6 +126,11 @@ function RootNavigator() {
         <Stack.Screen name="reports/overview" options={{ title: "Relatórios do painel" }} />
         <Stack.Screen name="reports/deliveries" options={{ title: "Relatórios das entregas" }} />
         <Stack.Screen name="reports/ranking" options={{ title: "Ranking de entregadores" }} />
+      </Stack.Protected>
+
+      <Stack.Protected guard={operator && PRODUCTS_ENABLED}>
+        <Stack.Screen name="products/index" options={{ title: "Produtos" }} />
+        <Stack.Screen name="products/[id]" options={{ title: "Produto" }} />
       </Stack.Protected>
 
       <Stack.Protected guard={signedIn && isAdmin(role)}>

@@ -35,6 +35,7 @@ describe("Delivery", () => {
     expect(nextStatus("actived")).toBe("delivered");
     expect(nextStatus("delivered")).toBe("finished");
     expect(nextStatus("finished")).toBeNull();
+    expect(nextStatus("canceled")).toBeNull();
   });
 
   it("segue as mesmas regras de transição do backend", () => {
@@ -42,6 +43,10 @@ describe("Delivery", () => {
     expect(canTransition("delivered", "delivered")).toBe(true);
     expect(canTransition("delivered", "actived")).toBe(false);
     expect(canTransition("finished", "finished")).toBe(false);
+    expect(canTransition("actived", "canceled")).toBe(true);
+    expect(canTransition("delivered", "canceled")).toBe(true);
+    expect(canTransition("finished", "canceled")).toBe(false);
+    expect(canTransition("canceled", "finished")).toBe(false);
   });
 
   it("busca sem diferenciar acentos nem maiúsculas", () => {
@@ -71,7 +76,7 @@ describe("Delivery", () => {
         makeDelivery({ status: "actived" }),
         makeDelivery({ status: "finished" }),
       ]),
-    ).toEqual({ actived: 2, delivered: 0, finished: 1 });
+    ).toEqual({ actived: 2, delivered: 0, finished: 1, canceled: 0 });
   });
 
   it("filtra por entregador, cidade e bairro como a listagem do web", () => {

@@ -120,14 +120,20 @@ export const inRange = (deliveries: readonly Delivery[], { start, end }: DateRan
   deliveries.filter((d) => d.date >= start && d.date <= end);
 
 export const buildDeliveriesReport = (deliveries: readonly Delivery[]): DeliveriesReport => {
-  const finished = deliveries.filter((d) => d.status === "finished");
+  const counted = deliveries.filter((d) => d.status !== "canceled");
+  const finished = counted.filter((d) => d.status === "finished");
   const totalRevenue = finished.reduce((sum, d) => sum + d.amount, 0);
 
-  const statusCounts: Record<DeliveryStatus, number> = { actived: 0, delivered: 0, finished: 0 };
+  const statusCounts: Record<DeliveryStatus, number> = {
+    actived: 0,
+    delivered: 0,
+    finished: 0,
+    canceled: 0,
+  };
   for (const d of deliveries) statusCounts[d.status] += 1;
 
   const people = new Map<string, DeliverymanStats>();
-  for (const d of deliveries) {
+  for (const d of counted) {
     const key = d.deliveryman ? `dm-${d.deliveryman.id}` : "none";
     const stats = people.get(key) ?? {
       key,
@@ -149,12 +155,12 @@ export const buildDeliveriesReport = (deliveries: readonly Delivery[]): Deliveri
   }
 
   return {
-    totalOrders: deliveries.length,
+    totalOrders: counted.length,
     finishedCount: finished.length,
     totalRevenue,
     averageTicket: averageTicket(totalRevenue, finished.length),
     byStatus: DELIVERY_STATUSES.map((s) => ({ name: statusLabels[s], value: statusCounts[s] })),
-    byNeighborhood: countBy(deliveries, (d) => d.address.neighborhood.trim() || "Sem bairro"),
+    byNeighborhood: countBy(counted, (d) => d.address.neighborhood.trim() || "Sem bairro"),
     topDeliverymen: [...people.values()]
       .map((s) => ({
         ...s,

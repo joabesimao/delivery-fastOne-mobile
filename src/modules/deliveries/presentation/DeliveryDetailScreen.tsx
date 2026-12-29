@@ -5,7 +5,7 @@ import { useSession } from "@/modules/auth/presentation/useSession";
 import { describeError } from "@/shared/errors";
 import { formatCurrency, formatDateTime, phoneDigits, phoneMask } from "@/shared/format";
 import { font, fontFamily, radius, spacing } from "@/shared/theme";
-import { ListGroup, ListRow } from "@/shared/layout";
+import { confirm, ListGroup, ListRow } from "@/shared/layout";
 import { Banner, Button, DetailRow, ErrorState, LoadingState, SectionTitle } from "@/shared/ui";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams } from "expo-router";
@@ -24,7 +24,9 @@ import {
 import { TouchableRipple } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  canCancel,
   formatAddress,
+  isOpen,
   nextStatus,
   type Delivery,
   type DeliveryPerson,
@@ -45,6 +47,7 @@ const actionFor: Record<
   actived: { title: "Saí para entrega", icon: "bicycle" },
   delivered: { title: "Finalizar entrega", icon: "checkmark-done" },
   finished: null,
+  canceled: null,
 };
 
 const CONFLICT_MESSAGE =
@@ -76,14 +79,27 @@ export function DeliveryDetailScreen() {
   const next = nextStatus(order.status);
   const action = actionFor[order.status];
   const mutationError = updateStatus.error ?? assign.error;
+  const canceling = updateStatus.isPending && updateStatus.variables.status === "canceled";
+
+  const changeStatus = (status: DeliveryStatus) => {
+    updateStatus.reset();
+    assign.reset();
+    updateStatus.mutate({ id: order.id, status });
+  };
+
+  const cancelOrder = async () => {
+    const confirmed = await confirm(
+      "Cancelar pedido?",
+      `O pedido #${order.id} de ${order.client.name} será cancelado. Essa ação não pode ser desfeita.`,
+      "Cancelar pedido",
+      "Voltar",
+    );
+    if (confirmed) changeStatus("canceled");
+  };
 
   const advance = () => {
     if (!next) return;
-    const run = () => {
-      updateStatus.reset();
-      assign.reset();
-      updateStatus.mutate({ id: order.id, status: next });
-    };
+    const run = () => changeStatus(next);
     if (next === "finished") {
       Alert.alert(
         "Finalizar entrega?",
@@ -178,6 +194,9 @@ export function DeliveryDetailScreen() {
         {updateStatus.isSuccess && order.status === "finished" ? (
           <Banner tone="success" message="Entrega finalizada." />
         ) : null}
+        {updateStatus.isSuccess && order.status === "canceled" ? (
+          <Banner tone="success" message="Pedido cancelado." />
+        ) : null}
 
         <SectionTitle>Pedido</SectionTitle>
         <ListGroup>
@@ -195,7 +214,7 @@ export function DeliveryDetailScreen() {
             subtitle={order.deliveryman?.phone ? phoneMask(order.deliveryman.phone) : undefined}
             muted={!order.deliveryman}
             right={
-              canManage && order.status !== "finished" ? (
+              canManage && isOpen(order) ? (
                 <Button
                   title={order.deliveryman ? "Trocar" : "Atribuir"}
                   variant="ghost"
@@ -215,9 +234,19 @@ export function DeliveryDetailScreen() {
             title={action.title}
             icon={action.icon}
             onPress={advance}
-            loading={updateStatus.isPending}
-            disabled={!online || assign.isPending}
+            loading={updateStatus.isPending && !canceling}
+            disabled={!online || updateStatus.isPending || assign.isPending}
           />
+          {canManage && canCancel(order.status) ? (
+            <Button
+              title="Cancelar pedido"
+              variant="danger"
+              icon="close-circle-outline"
+              onPress={() => void cancelOrder()}
+              loading={canceling}
+              disabled={!online || updateStatus.isPending || assign.isPending}
+            />
+          ) : null}
         </SafeAreaView>
       ) : null}
 
@@ -313,6 +342,7 @@ const useStyles = makeStyles((colors) => ({
   reference: { fontSize: font.small, color: colors.textMuted },
   heroActions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
   footer: {
+    gap: spacing.sm,
     padding: spacing.lg,
     backgroundColor: colors.surface,
     borderTopWidth: 1,

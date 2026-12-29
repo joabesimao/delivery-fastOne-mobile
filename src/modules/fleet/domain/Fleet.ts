@@ -78,8 +78,10 @@ export const vehicleLabel = (vehicle: Pick<Vehicle, "plate" | "model" | "brand">
     .join(" · ");
 
 export const computeTotalValue = (liters: number, pricePerLiter: number): number | null => {
-  const total = liters * pricePerLiter;
-  return Number.isFinite(total) && total > 0 ? Math.round(total * 100) / 100 : null;
+  const centiLiters = Math.round(liters * 100);
+  const milliPrice = Math.round(pricePerLiter * 1000);
+  const cents = Math.floor((centiLiters * milliPrice + 500) / 1000);
+  return Number.isFinite(cents) && cents > 0 ? cents / 100 : null;
 };
 
 export const consumptionKmPerLiter = (refill: Pick<FuelRefill, "kmDriven" | "liters">) =>

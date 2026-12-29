@@ -3,6 +3,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import {
   Pressable,
+  ScrollView,
   Text,
   View,
   type StyleProp,
@@ -155,13 +156,15 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  scrollable,
 }: {
   options: SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
+  scrollable?: boolean;
 }) {
   const styles = useStyles();
-  return (
+  const tabs = (
     <View style={styles.segmented} accessibilityRole="tablist">
       {options.map((option) => {
         const selected = option.value === value;
@@ -189,6 +192,18 @@ export function Segmented<T extends string>({
         );
       })}
     </View>
+  );
+  if (!scrollable) return tabs;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      style={styles.segmentedScroll}
+      contentContainerStyle={styles.segmentedScrollContent}
+    >
+      {tabs}
+    </ScrollView>
   );
 }
 
@@ -299,11 +314,14 @@ const useStyles = makeStyles((colors) => ({
   badgeDot: { width: 8, height: 8, borderRadius: 4 },
   badgeText: { fontSize: font.small, fontWeight: "500", color: colors.text },
   segmented: {
+    flexGrow: 1,
     flexDirection: "row",
     gap: spacing.xl,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
+  segmentedScroll: { flexGrow: 0 },
+  segmentedScrollContent: { flexGrow: 1 },
   segment: {
     flexDirection: "row",
     alignItems: "center",
