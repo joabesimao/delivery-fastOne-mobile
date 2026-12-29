@@ -1,6 +1,7 @@
 import { canOperate, isAdmin, isFleetManager } from "@/modules/auth/domain/Session";
 import { ProfileScreen } from "@/modules/auth/presentation/ProfileScreen";
 import { useSession } from "@/modules/auth/presentation/useSession";
+import { PRODUCTS_ENABLED } from "@/shared/features";
 import { ListGroup, MenuItem } from "@/shared/layout";
 import { spacing } from "@/shared/theme";
 import { SectionTitle, type IconName } from "@/shared/ui";
@@ -40,7 +41,12 @@ export function MenuScreen() {
           visible: operator,
         },
         { icon: "people-outline", label: "Clientes", href: "/clients", visible: operator },
-        { icon: "pricetags-outline", label: "Produtos", href: "/products", visible: operator },
+        {
+          icon: "pricetags-outline",
+          label: "Produtos",
+          href: "/products",
+          visible: operator && PRODUCTS_ENABLED,
+        },
       ],
     },
     {
