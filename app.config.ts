@@ -4,6 +4,8 @@ type AppVariant = "development" | "preview" | "production";
 
 const variant = (process.env.APP_VARIANT ?? "development") as AppVariant;
 
+const projectId = "e6d7e454-eafe-4ccf-a516-4400cbe59464";
+
 const identifiers: Record<AppVariant, { name: string; id: string }> = {
   development: { name: "FastOne (Dev)", id: "com.joabesimao.fastone.dev" },
   preview: { name: "FastOne (Preview)", id: "com.joabesimao.fastone.preview" },
@@ -15,6 +17,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: identifiers[variant].name,
   slug: "delivery-fastone-mobile",
   version: "1.0.0",
+  runtimeVersion: { policy: "fingerprint" },
+  updates: { url: `https://u.expo.dev/${projectId}` },
   orientation: "portrait",
   icon: "./assets/icon.png",
   scheme: "fastone",
@@ -63,6 +67,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   owner: "joabesimao",
   extra: {
     appVariant: variant,
-    eas: { projectId: "e6d7e454-eafe-4ccf-a516-4400cbe59464" },
+    eas: { projectId },
   },
 });
