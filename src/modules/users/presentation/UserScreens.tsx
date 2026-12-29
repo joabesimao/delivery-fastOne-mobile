@@ -2,8 +2,16 @@ import { useIsOnline } from "@/core/query/useIsOnline";
 import { useRealtimeAccount } from "@/main/realtimeSession";
 import { ACCOUNT_ROLES, roleLabels, type AccountRole } from "@/modules/auth/domain/Session";
 import { describeError } from "@/shared/errors";
-import { Chip, includesText, SearchField, Select, SwitchRow } from "@/shared/inputs";
+import {
+  Chip,
+  includesText,
+  SearchField,
+  Select,
+  SortOrderChips,
+  SwitchRow,
+} from "@/shared/inputs";
 import { confirm, Fab, FormScreen, ListRow, ResourceList } from "@/shared/layout";
+import { DEFAULT_SORT_ORDER, sortByRecency } from "@/shared/sortOrder";
 import { useTheme } from "@/shared/ThemeProvider";
 import { Badge, Banner, Button, LoadingState, TextField } from "@/shared/ui";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -20,13 +28,14 @@ export function UsersScreen() {
   const remove = useRemoveAccount();
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<AccountRole | null>(null);
+  const [order, setOrder] = useState(DEFAULT_SORT_ORDER);
 
   const items = useMemo(
     () =>
-      (accounts.data ?? []).filter(
+      sortByRecency(accounts.data ?? [], order).filter(
         (a) => (role === null || a.role === role) && includesText([a.name, a.email], search),
       ),
-    [accounts.data, search, role],
+    [accounts.data, search, role, order],
   );
 
   const askRemove = async (account: Account) => {
@@ -60,6 +69,7 @@ export function UsersScreen() {
               />
             ))}
           </ScrollView>
+          <SortOrderChips value={order} onChange={setOrder} />
         </>
       }
       emptyTitle="Nenhum usuário encontrado"
