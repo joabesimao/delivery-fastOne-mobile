@@ -1,4 +1,4 @@
-export const DELIVERY_STATUSES = ["actived", "delivered", "finished"] as const;
+export const DELIVERY_STATUSES = ["actived", "delivered", "finished", "canceled"] as const;
 
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 
@@ -29,23 +29,34 @@ export interface Delivery {
 }
 
 export const statusLabels: Record<DeliveryStatus, string> = {
-  actived: "Ativo",
-  delivered: "Em entrega",
-  finished: "Finalizado",
+  actived: "Pendente",
+  delivered: "Em Trânsito",
+  finished: "Entregue",
+  canceled: "Cancelado",
 };
 
 const nextStatusOf: Record<DeliveryStatus, DeliveryStatus | null> = {
   actived: "delivered",
   delivered: "finished",
   finished: null,
+  canceled: null,
 };
 
 export const nextStatus = (status: DeliveryStatus): DeliveryStatus | null => nextStatusOf[status];
 
-export const canTransition = (from: DeliveryStatus, to: DeliveryStatus): boolean =>
-  from !== "finished" && DELIVERY_STATUSES.indexOf(to) >= DELIVERY_STATUSES.indexOf(from);
+const progress: readonly DeliveryStatus[] = ["actived", "delivered", "finished"];
 
-export const isOpen = (delivery: Delivery): boolean => delivery.status !== "finished";
+export const canCancel = (status: DeliveryStatus): boolean =>
+  status === "actived" || status === "delivered";
+
+export const canTransition = (from: DeliveryStatus, to: DeliveryStatus): boolean => {
+  if (from === "finished" || from === "canceled") return false;
+  if (to === "canceled") return canCancel(from);
+  return progress.indexOf(to) >= progress.indexOf(from);
+};
+
+export const isOpen = ({ status }: Pick<Delivery, "status">): boolean =>
+  status === "actived" || status === "delivered";
 
 export const formatAddress = ({ street, number, neighborhood, city }: DeliveryAddress) =>
   `${street}, ${number} · ${neighborhood}, ${city}`;
@@ -115,7 +126,12 @@ export const sortForWork = (deliveries: readonly Delivery[]): Delivery[] =>
   });
 
 export const countByStatus = (deliveries: readonly Delivery[]): Record<DeliveryStatus, number> => {
-  const counts: Record<DeliveryStatus, number> = { actived: 0, delivered: 0, finished: 0 };
+  const counts: Record<DeliveryStatus, number> = {
+    actived: 0,
+    delivered: 0,
+    finished: 0,
+    canceled: 0,
+  };
   for (const delivery of deliveries) counts[delivery.status] += 1;
   return counts;
 };

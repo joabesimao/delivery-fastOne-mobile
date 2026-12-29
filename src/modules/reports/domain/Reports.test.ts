@@ -38,9 +38,10 @@ describe("Reports", () => {
     expect(report.totalRevenue).toBe(40);
     expect(report.averageTicket).toBe(20);
     expect(report.byStatus).toEqual([
-      { name: "Ativo", value: 0 },
-      { name: "Em entrega", value: 1 },
-      { name: "Finalizado", value: 2 },
+      { name: "Pendente", value: 0 },
+      { name: "Em Trânsito", value: 1 },
+      { name: "Entregue", value: 2 },
+      { name: "Cancelado", value: 0 },
     ]);
     expect(averageTicket(0, 0)).toBe(0);
   });
@@ -64,6 +65,14 @@ describe("Reports", () => {
       completionRate: 50,
     });
     expect(report.topDeliverymen[1]?.name).toBe("Sem entregador");
+  });
+
+  it("tira os cancelados dos totais e os mantém no status, como o web", () => {
+    const report = buildDeliveriesReport([delivery(1, { status: "canceled", amount: 30 })]);
+    expect(report.totalOrders).toBe(0);
+    expect(report.byNeighborhood).toEqual([]);
+    expect(report.topDeliverymen).toEqual([]);
+    expect(report.byStatus).toContainEqual({ name: "Cancelado", value: 1 });
   });
 
   it("filtra entregas pelo período", () => {

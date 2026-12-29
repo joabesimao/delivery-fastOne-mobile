@@ -94,7 +94,7 @@ export class HttpDeliveryRepository implements DeliveryRepository {
       method: "PUT",
       path: `/orderDelivery/${id}`,
       body: { status },
-      idempotent: status !== "finished",
+      idempotent: status !== "finished" && status !== "canceled",
     });
     return toDelivery(parseResponse(orderSchema, data));
   }

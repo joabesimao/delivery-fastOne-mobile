@@ -63,6 +63,13 @@ describe("HttpDeliveryRepository", () => {
     await expect(sut.list()).rejects.toMatchObject({ kind: "invalid_response" });
   });
 
+  it("lê pedido cancelado e não repete o cancelamento", async () => {
+    const { sut, request } = makeSut({ ...orderDto, status: "canceled" });
+
+    await expect(sut.updateStatus(12, "canceled")).resolves.toMatchObject({ status: "canceled" });
+    expect(request.mock.lastCall?.[0]).toMatchObject({ idempotent: false });
+  });
+
   it("transforma o `null` da API em not_found", async () => {
     const { sut } = makeSut(null);
     await expect(sut.getById(99)).rejects.toMatchObject({ kind: "not_found" });
