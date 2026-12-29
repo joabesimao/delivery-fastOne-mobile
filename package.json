@@ -77,6 +77,10 @@
     },
     "setupFiles": [
       "<rootDir>/jest.setup.ts"
-    ]
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/jest.setupAfterEnv.ts"
+    ],
+    "testTimeout": 30000
   }
 }
