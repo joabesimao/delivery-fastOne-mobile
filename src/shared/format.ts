@@ -14,13 +14,13 @@ export const phoneMask = (value: string = "") => {
 
 export const phoneDigits = (value: string = "") => onlyDigits(value);
 
-export const currencyInputMask = (value: string = "") => {
+export const currencyInputMask = (value: string = "", decimals = 2) => {
   const digits = onlyDigits(value);
   if (!digits) return "";
 
-  const cents = (digits.replace(/^0+(?=\d)/, "") || "0").padStart(3, "0");
-  const integer = cents.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${integer},${cents.slice(-2)}`;
+  const units = (digits.replace(/^0+(?=\d)/, "") || "0").padStart(decimals + 1, "0");
+  const integer = units.slice(0, -decimals).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${integer},${units.slice(-decimals)}`;
 };
 
 export const parseDecimal = (value: string): number => {
@@ -99,8 +99,8 @@ export const isValidCpf = (value: string = ""): boolean => {
   return check(9) === Number(d[9]) && check(10) === Number(d[10]);
 };
 
-export const formatCurrencyInput = (value: number) =>
-  currencyInputMask(String(Math.round(value * 100)));
+export const formatCurrencyInput = (value: number, decimals = 2) =>
+  currencyInputMask(String(Math.round(value * 10 ** decimals)), decimals);
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 

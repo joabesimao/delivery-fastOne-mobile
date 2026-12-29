@@ -28,6 +28,7 @@ describe("format", () => {
   it("aplica máscara de moeda como o painel web", () => {
     expect(currencyInputMask("123456")).toBe("1.234,56");
     expect(currencyInputMask("5")).toBe("0,05");
+    expect(currencyInputMask("6199", 3)).toBe("6,199");
   });
 
   it("descreve tempo relativo", () => {
@@ -51,6 +52,8 @@ describe("format", () => {
 
   it("preenche o campo de valor a partir de um número", () => {
     expect(formatCurrencyInput(1234.5)).toBe("1.234,50");
+    expect(formatCurrencyInput(6.199, 3)).toBe("6,199");
+    expect(parseDecimal(formatCurrencyInput(1234.567, 3))).toBe(1234.567);
   });
 
   it("formata o dia local em AAAA-MM-DD", () => {
