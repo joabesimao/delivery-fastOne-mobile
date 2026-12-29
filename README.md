@@ -31,41 +31,26 @@
 
 O FastOne Mobile é o app do ecossistema **FastOne**, que gerencia pedidos e entregas de uma rede de unidades. Um único app atende dois perfis, e o perfil da conta decide quais telas aparecem:
 
-| Perfil                | Quem é                             | O que faz no app                                                                                                   |
-| --------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Entregador**        | `entregador`                       | Vê só as próprias entregas, atualiza o status, envia foto de comprovante e registra abastecimento e troca de óleo. |
-| **Gestor / operador** | `admin`, `gerente_estoque`, `user` | Acompanha os indicadores da unidade, filtra entregas, reatribui entregadores e conversa pelo chat em tempo real.   |
+| Perfil                | Quem é                             | O que faz no app                                                                                                                 |
+| --------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Entregador**        | `entregador`                       | Vê os pedidos vinculados à sua conta, avança o status e registra abastecimento e troca de óleo.                                  |
+| **Gestor / operador** | `admin`, `gerente_estoque`, `user` | Acompanha os indicadores, lança e cancela pedidos, reatribui entregadores, mantém os cadastros e exporta relatórios (web e app). |
 
-O app consome a API [`nodejs-backend-delivery-manager`](https://github.com/joabesimao/nodejs-backend-delivery-manager) (REST + Socket.IO). Cadastros, relatórios e exportações continuam no painel web.
+O entregador só vê pedidos e veículos quando um administrador vincula a conta dele ao cadastro de entregador (**Entregadores → Conta de acesso**).
+
+O app consome a API [`nodejs-backend-delivery-manager`](https://github.com/joabesimao/nodejs-backend-delivery-manager) (REST + Socket.IO).
 
 ## Funcionalidades
 
-O desenvolvimento acontece em fases, com um PR pequeno para cada etapa.
+- Login, restauração de sessão e navegação por perfil
+- Entregas: busca, filtros, detalhe, ligar para o cliente, abrir no mapa, mudança de status e cancelamento
+- Nova entrega com folha de entrega (A4 ou térmica)
+- Frota: veículos, abastecimentos e trocas de óleo
+- Cadastros: clientes, entregadores, cidades, bairros e usuários
+- Painel, relatórios e exportação em CSV
+- Avisos em tempo real via Socket.IO
 
-**F0: Fundação**
-
-- [x] Projeto Expo SDK 58 com Expo Router, TypeScript strict e CI
-- [x] Cliente HTTP resiliente (timeout, retry com backoff, renovação de token)
-- [x] Armazenamento seguro da sessão (Keychain/Keystore)
-- [ ] Login, logout e restauração de sessão
-- [ ] Navegação protegida por perfil (entregador × gestor)
-
-**F1: Operação do entregador**
-
-- [ ] Minhas entregas: lista paginada, detalhe, ligar para o cliente e abrir no mapa
-- [ ] Mudança de status com atualização otimista
-- [ ] Frota: meu veículo, abastecimento e troca de óleo
-- [ ] Atualização em tempo real via Socket.IO
-
-**F2: Piloto**
-
-- [ ] Push notifications (Expo + FCM/APNs) com deep link
-- [ ] Foto de comprovante de entrega
-
-**F3: Release 1.0**
-
-- [ ] Abas do gestor: painel, entregas da unidade, chat e avisos
-- [ ] Cache persistido e suporte offline
+O cadastro de produtos está desligado, como no painel web (`PRODUCTS_ENABLED` em [`src/shared/features.ts`](src/shared/features.ts)). Ainda não há push nem foto de comprovante.
 
 ## Stack
 
@@ -75,7 +60,7 @@ O desenvolvimento acontece em fases, com um PR pequeno para cada etapa.
 | Navegação          | [Expo Router](https://docs.expo.dev/router/introduction/) (rotas por arquivo, `Stack.Protected`) |
 | Linguagem          | TypeScript 6 em modo strict (`noUncheckedIndexedAccess`)                                         |
 | Estado do servidor | [TanStack Query](https://tanstack.com/query)                                                     |
-| Estado do cliente  | [Zustand](https://zustand.docs.pmnd.rs) (só a sessão)                                            |
+| Estado do cliente  | `useSyncExternalStore` sobre o `SessionManager` (só a sessão)                                    |
 | Validação          | [Zod](https://zod.dev) nas fronteiras com a API                                                  |
 | Armazenamento      | `expo-secure-store` (nativo) · `localStorage` (web)                                              |
 | Conectividade      | `@react-native-community/netinfo`                                                                |
@@ -169,6 +154,32 @@ As variáveis com prefixo `EXPO_PUBLIC_` são embutidas no bundle. **Nunca coloq
 | `npm test`                        | Roda os testes                                                                |
 | `npm run test:watch`              | Testes em modo watch                                                          |
 | `npm run validate`                | Typecheck, lint, formatação e testes com cobertura: **o mesmo que o CI roda** |
+
+## Publicar o app
+
+Os builds saem pelo EAS e cada perfil do [`eas.json`](eas.json) tem um canal de atualização com o mesmo nome:
+
+```bash
+npx eas-cli@latest build --profile preview --platform android
+```
+
+Correções só de JavaScript e de imagens podem ir pelo **EAS Update**, sem reinstalar o APK:
+
+```bash
+APP_VARIANT=preview npx eas-cli@latest update --channel preview --environment preview --message "corrige X"
+```
+
+Antes da primeira publicação, cadastre `APP_VARIANT` e `EXPO_PUBLIC_API_URL` (e as demais `EXPO_PUBLIC_*` usadas) nos ambientes `preview` e `production` do EAS, com os mesmos valores do `eas.json`:
+
+```bash
+npx eas-cli@latest env:set --environment preview --name APP_VARIANT --value preview --visibility plaintext
+npx eas-cli@latest env:set --environment preview --name EXPO_PUBLIC_API_URL --value https://fastone-api.vercel.app/api --visibility plaintext
+```
+
+- O `eas update` usa só as variáveis do ambiente do EAS: ele não lê o `env` do `eas.json` nem os arquivos `.env`. Sem a URL da API, a atualização sai apontando para `localhost`.
+- A `runtimeVersion` usa a política `fingerprint`: a atualização só chega a builds com o mesmo código e configuração nativos. Mudou dependência nativa, plugin, SDK ou `app.config.ts`, gere um build novo. O `APP_VARIANT` entra no cálculo, por isso precisa ser o mesmo do build.
+- O app baixa a atualização ao abrir e a aplica na abertura seguinte.
+- APKs gerados antes de o `expo-updates` entrar no projeto não recebem atualizações.
 
 ## Qualidade e testes
 
